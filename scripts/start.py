@@ -48,13 +48,21 @@ def configure(python, edit=False):
              "v=os.getenv('OPENAI_API_KEY') or dotenv_values('.env').get('OPENAI_API_KEY'); "
              "sys.exit(0 if v and v.strip() else 1)"]
     if edit or subprocess.call(check, cwd=ROOT) != 0:
-        print("Enter your API key in .env, save it, then close the editor.", flush=True)
-        if WINDOWS:
-            run(["notepad.exe", env])
-        else:
-            import shlex
-            run([*shlex.split(os.getenv("EDITOR", "nano")), env])
-        input("After saving .env, press Enter to continue: ")
+        from getpass import getpass
+        import json
+        import re
+        print("Configure your model provider. Press Enter to accept the OpenAI defaults.", flush=True)
+        key = getpass("API key: ").strip()
+        base = input("API base URL [https://api.openai.com/v1]: ").strip() or "https://api.openai.com/v1"
+        model = input("Model [gpt-6-luna]: ").strip() or "gpt-6-luna"
+        if not key:
+            raise RuntimeError("API key is required.")
+        for name, value in (("OPENAI_API_KEY", key), ("OPENAI_BASE_URL", base), ("OPENAI_MODEL", model)):
+            content = env.read_text(encoding="utf-8")
+            line = name + "=" + json.dumps(value, ensure_ascii=False)
+            pattern = r"(?m)^\s*" + re.escape(name) + r"\s*=.*$"
+            content = re.sub(pattern, lambda _: line, content) if re.search(pattern, content) else content.rstrip() + "\n" + line + "\n"
+            env.write_text(content, encoding="utf-8")
     if subprocess.call(check, cwd=ROOT) != 0:
         raise RuntimeError("OPENAI_API_KEY is empty. Run again and configure .env.")
 
@@ -153,7 +161,7 @@ def main():
         run_env.update({k: v for k, v in json.loads(values).items()
                         if k.startswith("NEXT_PUBLIC_") and v is not None and k not in run_env})
         processes.append(spawn([node, ROOT / "frontend/node_modules/next/dist/bin/next", "dev",
-                                str(ROOT / "frontend"), "--hostname", "127.0.0.1", "--port", "3000"], env=run_env))
+                                str(ROOT / "frontend"), "--webpack", "--hostname", "127.0.0.1", "--port", "3000"], env=run_env))
         ready("http://127.0.0.1:3000/", processes)
         print("Ready: http://localhost:3000 — press Ctrl+C to stop both servers.", flush=True)
         if not args.no_browser:

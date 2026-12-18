@@ -28,17 +28,18 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(env.read_text(), "OPENAI_API_KEY=existing-local-value\n")
         run.assert_not_called()
 
-    def test_new_env_opens_notepad_and_revalidates(self):
-        (self.root / ".env.example").write_text("OPENAI_API_KEY=\n")
-        with patch.object(launcher, "WINDOWS", True), patch.object(launcher.subprocess, "call", side_effect=[1, 0]), patch.object(launcher, "run") as run, patch("builtins.input", return_value=""):
+    def test_new_env_prompts_for_model(self):
+        (self.root / ".env.example").write_text("OPENAI_API_KEY=\nOPENAI_BASE_URL=\nOPENAI_MODEL=\n")
+        with patch.object(launcher.subprocess, "call", side_effect=[1, 0]), patch("getpass.getpass", return_value="secret"), patch("builtins.input", return_value=""):
             launcher.configure("python")
-        self.assertEqual((self.root / ".env").read_text(), "OPENAI_API_KEY=\n")
-        run.assert_called_once_with(["notepad.exe", self.root / ".env"])
+        content = (self.root / ".env").read_text()
+        self.assertIn('OPENAI_API_KEY="secret"', content)
+        self.assertIn('OPENAI_MODEL="gpt-6-luna"', content)
 
     def test_empty_key_stops_startup(self):
         (self.root / ".env").write_text("OPENAI_API_KEY=\n")
-        with patch.object(launcher.subprocess, "call", return_value=1), patch.object(launcher, "run"), patch("builtins.input", return_value=""):
-            with self.assertRaisesRegex(RuntimeError, "OPENAI_API_KEY"):
+        with patch.object(launcher.subprocess, "call", return_value=1), patch("getpass.getpass", return_value=""), patch("builtins.input", return_value=""):
+            with self.assertRaisesRegex(RuntimeError, "API key"):
                 launcher.configure("python")
 
     def prepare_manifests(self):

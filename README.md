@@ -1,5 +1,7 @@
 # Agentic Research Paper Knowledge Graph Navigator
 
+![Application demonstration](docs/demo.gif)
+
 An agentic, graph-reasoning web application designed to navigate, traverse, and discover research papers across a scientific citation network. Combining hybrid vector search, community-based topic clustering, topological graph analysis, and a multi-agent orchestration pipeline built with **LangGraph & LangChain**.
 
 ---
@@ -47,11 +49,10 @@ cd KnowlegGraphArxiv
 ```
 
 The command creates `.venv`, installs backend and frontend dependencies, and
-copies `.env.example` to `.env` if needed. On Windows it opens **Notepad** when
-the API key is missing. Enter `OPENAI_API_KEY`, save, close the editor, and press
-Enter in the terminal. DeepSeek is the default provider; for OpenAI also set
-`OPENAI_BASE_URL=https://api.openai.com/v1` and `OPENAI_MODEL` to a model available
-to your account. A valid provider key and internet access are required for chat.
+copies `.env.example` to `.env` if needed. On first run, enter your API key,
+base URL, and model in the terminal. Press Enter to accept the OpenAI defaults
+for the base URL and model. Your key is hidden while typing. A valid provider
+key and internet access are required for chat.
 
 An empty database is seeded with 100 papers (and the local embedding model is
 downloaded on first use). This can take several minutes and requires internet
@@ -67,8 +68,7 @@ the initial corpus size, or `--no-browser` to suppress browser opening.
 Ports 8000 and 3000 must be available. Installation errors are shown in the terminal;
 fix the reported problem and rerun the same command.
 
-On macOS/Linux, use `python3.11 scripts/start.py`; configuration opens in `$EDITOR`
-(or `nano`). Manual setup remains available below.
+On macOS/Linux, use `python3.11 scripts/start.py`; configuration is entered in the terminal. Manual setup remains available below.
 
 ### 1. Configure Environment variables
 Copy `.env.example` to `.env` and configure your API key (the system supports DeepSeek by default, compatible with OpenAI SDK). Ensure your `OPENAI_API_KEY` is defined.
@@ -102,7 +102,7 @@ This is the fastest, zero-config method.
 2.  **Start Frontend Web Client (Next.js)**:
     ```bash
     cd frontend
-    npm run dev
+    npm run dev -- --webpack
     ```
 3.  Open browser at: [http://localhost:3000](http://localhost:3000).
 
